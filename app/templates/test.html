@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Tutor Bot - Test Simulator</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px; margin: 0 auto; padding: 1rem;
+            background: #f5f5f5;
+        }
+        .container { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: white; border-radius: 12px; padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .panel h2 { margin-top: 0; color: #1a1a2e; }
+
+        .chat-container {
+            height: 60vh; overflow-y: auto; border: 1px solid #e0e0e0;
+            border-radius: 8px; padding: 1rem; background: #fafafa;
+            display: flex; flex-direction: column; gap: 0.75rem;
+        }
+        .message { max-width: 85%; padding: 0.75rem 1rem; border-radius: 18px; }
+        .message.inbound { align-self: flex-start; background: #e3f2fd; border-bottom-left-radius: 4px; }
+        .message.outbound { align-self: flex-end; background: #25D366; color: white; border-bottom-right-radius: 4px; }
+        .message .sender { font-size: 0.75rem; opacity: 0.7; margin-bottom: 0.25rem; }
+        .message .time { font-size: 0.65rem; opacity: 0.6; text-align: right; margin-top: 0.25rem; }
+
+        .input-area { display: flex; gap: 0.5rem; margin-top: 1rem; }
+        .input-area input { flex: 1; padding: 0.75rem 1rem; border: 1px solid #ddd; border-radius: 24px; font-size: 1rem; }
+        .input-area input:focus { outline: none; border-color: #25D366; }
+        .input-area button { padding: 0.75rem 1.5rem; background: #25D366; color: white; border: none; border-radius: 24px; cursor: pointer; font-weight: 600; }
+        .input-area button:hover { background: #128C7E; }
+        .input-area button:disabled { background: #ccc; cursor: not-allowed; }
+
+        .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+        .info-box { background: #fff3e0; border: 1px solid #ffcc80; border-radius: 8px; padding: 1rem; font-size: 0.9rem; }
+        .info-box strong { color: #e65100; }
+
+        .controls { display: flex; flex-direction: column; gap: 0.5rem; }
+        .controls button { padding: 0.75rem; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-primary { background: #1a1a2e; color: white; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-danger { background: #ffebee; color: #c62828; }
+
+        .state-display { background: #f5f5f5; border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; max-height: 300px; overflow: auto; }
+        .quick-replies { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+        .quick-reply { padding: 0.5rem 1rem; background: #e3f2fd; border: 1px solid #90caf9; border-radius: 20px; cursor: pointer; font-size: 0.85rem; }
+        .quick-reply:hover { background: #bbdefb; }
+
+        .status { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+        .status-waiting { background: #fff3e0; color: #e65100; }
+        .status-completed { background: #e3f2fd; color: #1565c0; }
+    </style>
+</head>
+<body>
+    <header style="margin-bottom: 1rem;">
+        <h1>🤖 WhatsApp Tutor Bot - Test Simulator</h1>
+        <p style="color: #666;">Simulate WhatsApp conversations locally before deploying</p>
+    </header>
+
+    <div class="container">
+        <!-- Chat Panel -->
+        <div class="panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 style="margin: 0;">💬 Conversation</h2>
+                <span id="connectionStatus" class="status status-waiting">Disconnected</span>
+            </div>
+
+            <div class="chat-container" id="chatContainer">
+                <div class="message outbound">
+                    <div class="sender">🤖 TutorBot</div>
+                    <div>👋 Hello! Welcome to <strong>TutorConnect</strong> — your K-12 tutoring marketplace on WhatsApp.</div>
+                    <div class="time">Just now</div>
+                </div>
+                <div class="message outbound">
+                    <div class="sender">🤖 TutorBot</div>
+                    <div>I can help you with:<br>
+                    📚 <em>Find a tutor</em> for your child (Math, Science, English, etc.)<br>
+                    👨‍🏫 <em>Become a teacher</em> on our platform<br>
+                    ❓ <em>Answer questions</em> about pricing, scheduling, subjects</div>
+                    <div class="time">Just now</div>
+                </div>
+                <div class="message outbound">
+                    <div class="sender">🤖 TutorBot</div>
+                    <div>Are you a <strong>parent looking for tutoring</strong> or a <strong>teacher wanting to join</strong>? Just reply with <strong>"parent"</strong> or <strong>"teacher"</strong> 🙂</div>
+                    <div class="time">Just now</div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Type your message..." autocomplete="off">
+                <button id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+
+            <div class="quick-replies" id="quickReplies">
+                <span class="quick-reply" onclick="sendQuickReply('parent')">parent</span>
+                <span class="quick-reply" onclick="sendQuickReply('teacher')">teacher</span>
+                <span class="quick-reply" onclick="sendQuickReply('How much does tutoring cost?')">Pricing</span>
+                <span class="quick-reply" onclick="sendQuickReply('What subjects do you offer?')">Subjects</span>
+                <span class="quick-reply" onclick="sendQuickReply('agent')">Talk to agent</span>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="panel">
+                <h2>📱 Test Number</h2>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+                    <input type="text" id="testNumber" value="+15551234567" placeholder="WhatsApp number" style="flex: 1; padding: 0.5rem; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <button class="btn-primary" onclick="resetConversation()">🔄 Reset Conversation</button>
+            </div>
+
+            <div class="panel">
+                <h2>⚡ Quick Actions</h2>
+                <div class="quick-replies" style="justify-content: flex-start;">
+                    <span class="quick-reply" onclick="sendQuickReply('parent')">👨‍👩‍👧 Parent</span>
+                    <span class="quick-reply" onclick="sendQuickReply('teacher')">👨‍🏫 Teacher</span>
+                    <span class="quick-reply" onclick="sendQuickReply('Math Grade 5')">📐 Math Grade 5</span>
+                    <span class="quick-reply" onclick="sendQuickReply('Physics Grade 10')">🔬 Physics Grade 10</span>
+                    <span class="quick-reply" onclick="sendQuickReply('English Grade 8')">📖 English Grade 8</span>
+                    <span class="quick-reply" onclick="sendQuickReply('How much does tutoring cost?')">💰 Pricing</span>
+                    <span class="quick-reply" onclick="sendQuickReply('What subjects?')">📚 Subjects</span>
+                    <span class="quick-reply" onclick="sendQuickReply('agent')">🤝 Agent</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>📊 Conversation State</h2>
+                <div class="state-display" id="stateDisplay">{
+  "state": "awaiting_intent",
+  "current_intent": null,
+  "context_data": null
+}</div>
+                <button class="btn-secondary" style="margin-top: 0.5rem;" onclick="refreshState()">🔄 Refresh State</button>
+            </div>
+
+            <div class="info-box">
+                <strong>💡 Tips:</strong>
+                <ul style="margin: 0.5rem 0 0; padding-left: 1.2rem;">
+                    <li>Start with <code>parent</code> or <code>teacher</code></li>
+                    <li>Try: <code>Math Grade 5</code>, <code>Physics Grade 10</code></li>
+                    <li>Use numbers to select options (1, 2, 3...)</li>
+                    <li>Type <code>confirm</code> to book, <code>cancel</code> to go back</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let currentNumber = '+15551234567';
+
+        function formatTime() {
+            const now = new Date();
+            return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(text, isOutbound = false, sender = isOutbound ? '🤖 TutorBot' : '👤 You') {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = `message ${isOutbound ? 'outbound' : 'inbound'}`;
+            div.innerHTML = `
+                <div class="sender">${sender}</div>
+                <div>${text}</div>
+                <div class="time">${formatTime()}</div>
+            `;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = '';
+            addMessage(text, false);
+
+            try {
+                const response = await fetch('/test/simulate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        from_number: currentNumber,
+                        message: text,
+                        message_type: 'text'
+                    })
+                });
+                const data = await response.json();
+                addMessage(data.reply, true);
+                refreshState();
+            } catch (err) {
+                addMessage('❌ Error: ' + err.message, true);
+            }
+        }
+
+        function sendQuickReply(text) {
+            document.getElementById('messageInput').value = text;
+            sendMessage();
+        }
+
+        async function refreshState() {
+            try {
+                const response = await fetch(`/test/conversation/${encodeURIComponent(currentNumber)}`);
+                const data = await response.json();
+                document.getElementById('stateDisplay').textContent = JSON.stringify(data, null, 2);
+            } catch (err) {
+                document.getElementById('stateDisplay').textContent = 'Error: ' + err.message;
+            }
+        }
+
+        async function resetConversation() {
+            try {
+                await fetch(`/test/reset/${encodeURIComponent(currentNumber)}`, { method: 'POST' });
+                // Clear chat and show welcome again
+                const container = document.getElementById('chatContainer');
+                container.innerHTML = `
+                    <div class="message outbound">
+                        <div class="sender">🤖 TutorBot</div>
+                        <div>👋 Hello! Welcome to <strong>TutorConnect</strong> — your K-12 tutoring marketplace on WhatsApp.</div>
+                        <div class="time">${formatTime()}</div>
+                    </div>
+                    <div class="message outbound">
+                        <div class="sender">🤖 TutorBot</div>
+                        <div>I can help you with:<br>
+                        📚 <em>Find a tutor</em> for your child (Math, Science, English, etc.)<br>
+                        👨‍🏫 <em>Become a teacher</em> on our platform<br>
+                        ❓ <em>Answer questions</em> about pricing, scheduling, subjects</div>
+                        <div class="time">${formatTime()}</div>
+                    </div>
+                    <div class="message outbound">
+                        <div class="sender">🤖 TutorBot</div>
+                        <div>Are you a <strong>parent looking for tutoring</strong> or a <strong>teacher wanting to join</strong>? Just reply with <strong>"parent"</strong> or <strong>"teacher"</strong> 🙂</div>
+                        <div class="time">${formatTime()}</div>
+                    </div>
+                `;
+                refreshState();
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        // Enter key to send
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Test number change
+        document.getElementById('testNumber').addEventListener('change', (e) => {
+            currentNumber = e.target.value;
+            refreshState();
+        });
+
+        // Initial state load
+        refreshState();
+    </script>
+</body>
+</html>
