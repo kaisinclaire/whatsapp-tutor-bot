@@ -16,6 +16,9 @@ class IntentType(str, Enum):
     AVAILABILITY = "availability"
     HANDOFF = "handoff"
     GREETING = "greeting"
+    # New intents for enhanced flows
+    TEACHER_NO_SHOW_REPORT = "teacher_no_show_report"
+    TEACHER_ENHANCED_ONBOARDING = "teacher_enhanced_onboarding"
     UNKNOWN = "unknown"
 
 
@@ -276,3 +279,74 @@ class SimulatorMessage(BaseModel):
     from_number: str
     message: str
     message_type: str = "text"
+
+
+# ===== NEW SCHEMAS FOR ENHANCED FLOWS =====
+
+class TeacherDocumentBase(BaseModel):
+    document_type: str  # "voice_note", "resume_pdf"
+    file_name: str
+    mime_type: str
+    file_size: int
+
+
+class TeacherDocumentCreate(TeacherDocumentBase):
+    teacher_id: int
+    file_path: str
+
+
+class TeacherDocumentResponse(TeacherDocumentBase):
+    id: int
+    teacher_id: int
+    file_path: str
+    status: str
+    uploaded_at: datetime
+    reviewed_at: Optional[datetime] = None
+    reviewer_notes: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class NoShowReportBase(BaseModel):
+    student_name: str
+    slate_name: str
+    scheduled_at: datetime
+    notes: Optional[str] = None
+
+
+class NoShowReportCreate(NoShowReportBase):
+    teacher_id: int
+    appointment_id: Optional[int] = None
+
+
+class NoShowReportResponse(NoShowReportBase):
+    id: int
+    teacher_id: int
+    appointment_id: Optional[int] = None
+    reported_at: datetime
+    status: str
+    resolution_notes: Optional[str] = None
+    resolved_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class SlateMappingBase(BaseModel):
+    slate_name: str
+    student_id: Optional[int] = None
+    parent_id: Optional[int] = None
+
+
+class SlateMappingCreate(SlateMappingBase):
+    pass
+
+
+class SlateMappingResponse(SlateMappingBase):
+    id: int
+    verified: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

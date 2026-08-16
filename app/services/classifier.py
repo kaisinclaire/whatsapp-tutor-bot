@@ -53,6 +53,18 @@ INTENT_PATTERNS = {
         r"\b(how|what|where|when|why|which)\b",
         r"\b(FAQ|question|help|support)\b",
     ],
+    # New intents for enhanced flows
+    IntentType.TEACHER_NO_SHOW_REPORT: [
+        r"\b(no.?show|no show|didn't show|did not show|missed class|student absent)\b",
+        r"\b(report|reporting)\b.*\b(no.?show|no show)\b",
+        r"\bstudent.*\b(no.?show|absent)\b",
+        r"\bdidn't come|did not come\b",
+    ],
+    IntentType.TEACHER_ENHANCED_ONBOARDING: [
+        r"\b(enhanced|complete|full).*\b(application|onboarding|apply)\b",
+        r"\bvoice note|voice message|audio\b.*\b(background|experience|qualification)\b",
+        r"\bresume|CV|curriculum vitae\b.*\b(upload|submit|send)\b",
+    ],
 }
 
 
@@ -161,6 +173,8 @@ Classify the user's message into ONE of these intents:
 - availability: Asking when teachers are available
 - handoff: Want to speak to human agent
 - greeting: Simple greeting
+- teacher_no_show_report: Teacher reporting a student no-show (needs student name and slate name)
+- teacher_enhanced_onboarding: Teacher wanting to complete full onboarding with voice note and resume
 - unknown: None of the above
 
 Return JSON only: {"intent": "...", "confidence": 0.0-1.0, "entities": {}, "suggested_reply": "..."}"""

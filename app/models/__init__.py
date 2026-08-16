@@ -25,6 +25,13 @@ class ConversationState(str, enum.Enum):
     AWAITING_TEACHER_SUBJECTS = "awaiting_teacher_subjects"
     AWAITING_TEACHER_PRICE = "awaiting_teacher_price"
     AWAITING_TEACHER_AVAILABILITY = "awaiting_teacher_availability"
+    # New states for enhanced teacher onboarding
+    AWAITING_TEACHER_VOICE_NOTE = "awaiting_teacher_voice_note"
+    AWAITING_TEACHER_RESUME = "awaiting_teacher_resume"
+    # New states for no-show reporting
+    AWAITING_NOSHOW_STUDENT_NAME = "awaiting_noshow_student_name"
+    AWAITING_NOSHOW_SLATE_NAME = "awaiting_noshow_slate_name"
+    AWAITING_NOSHOW_SCHEDULED_TIME = "awaiting_noshow_scheduled_time"
     ACTIVE = "active"
     COMPLETED = "completed"
     HANDOFF = "handoff"
@@ -199,3 +206,59 @@ class FAQ(Base):
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+# ===== NEW MODELS FOR ENHANCED FLOWS =====
+
+class TeacherDocument(Base):
+    """Store teacher onboarding documents (voice notes, resume PDFs)"""
+    __tablename__ = "teacher_documents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    teacher_id = Column(Integer, ForeignKey("teachers.id"), nullable=False, index=True)
+    document_type = Column(String(50), nullable=False)  # "voice_note", "resume_pdf"
+    file_path = Column(String(500), nullable=False)  # Path or URL to stored file
+    file_name = Column(String(255))
+    mime_type = Column(String(100))
+    file_size = Column(Integer)
+    status = Column(String(20), default="pending")  # pending, reviewed, approved, rejected
+    uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    reviewer_notes = Column(Text, nullable=True)
+
+    teacher = relationship("Teacher")
+
+
+class NoShowReport(Base):
+    """Teacher reports of student no-shows"""
+    __tablename__ = "no_show_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    teacher_id = Column(Integer, ForeignKey("teachers.id"), nullable=False, index=True)
+    student_name = Column(String(100), nullable=False)
+    slate_name = Column(String(100), nullable=False, unique=True)  # Unique slate name from platform
+    appointment_id = Column(Integer, ForeignKey("appointments.id"), nullable=True, index=True)
+    scheduled_at = Column(DateTime(timezone=True), nullable=False)  # When the session was supposed to happen
+    reported_at = Column(DateTime(timezone=True), server_default=func.now())
+    status = Column(String(20), default="reported")  # reported, verified, resolved, disputed
+    notes = Column(Text, nullable=True)
+    resolution_notes = Column(Text, nullable=True)
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
+
+    teacher = relationship("Teacher")
+    appointment = relationship("Appointment")
+
+
+class SlateMapping(Base):
+    """Map Slatemates platform slate names to internal student records"""
+    __tablename__ = "slate_mappings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    slate_name = Column(String(100), unique=True, nullable=False, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=True, index=True)
+    parent_id = Column(Integer, ForeignKey("parents.id"), nullable=True, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    verified = Column(Boolean, default=False)
+
+    student = relationship("Student")
+    parent = relationship("Parent")
